@@ -1,0 +1,75 @@
+Approach 
+
+Test cases run 
+1. Base62Encoder Tests (6 tests) — Encoding/Decoding Layer :-
+Validates the short code generation algorithm
+Business Impact: Ensures generated short codes are unique, reversible, and use only valid characters.
+
+
+2. URL Service Tests (6 tests) — Core Business Logic
+Validates the URL shortener service operations
+Business Impact: Validates all core URL shortening operations work correctly.
+
+
+3. Concurrent Alias Integration Test (1 test) — Race Condition Safety
+Validates thread-safety under high concurrency
+32 virtual threads simultaneously try to create short URLs with alias "race-alias"
+Database UNIQUE constraint prevents duplicates
+Result: 1 succeeds (201), 31 fail (409 CONFLICT)
+Verifies race condition is handled correctly
+Prevents duplicate aliases under extreme concurrent load
+
+
+4. Redirect Integration Tests (4 tests) — End-to-End Functionality
+Purpose: Validates full HTTP redirect flow
+Business Impact: Validates the complete user flow from URL creation to actual redirect.
+
+
+✅ URL Generation: Base62 encoding produces unique, collision-free codes
+✅ Custom Aliases: Custom branding supported with duplicate prevention
+✅ Caching: Hot-path optimization for repeated redirects
+✅ Statistics: Access counting works accurately  
+✅ Concurrency: 32 simultaneous alias requests handled safely
+✅ Expiration: Expired URLs return 410 GONE
+✅ Error Handling: 404/409/410 responses for various error cases
+✅ HTTP Compliance: Correct 307 Temporary Redirect responses
+✅ End-to-End: Full create → redirect flow works correctly
+
+
+
+POST /api/v1/urls
+Content-Type: application/json
+{"longUrl": "https://www.example.com/very/long/path/page", "customAlias": "my-site"}
+
+{
+  "shortCode": "my-site",
+  "shortUrl": "http://localhost:8080/my-site",
+  "longUrl": "https://www.example.com/very/long/path/page",
+  "accessCount": 0,
+  "createdAt": "2026-07-18T04:53:46.193870309Z",
+  "expiresAt": null
+}
+
+
+I built a URL shortener as a Spring Boot REST API that creates short links, 
+supports custom aliases and expiration, and redirects users safely to the original 
+URL. The system is structured with controllers, a service layer, 
+and a repository layer, uses caching for fast redirects, and relies on 
+database constraints and atomic updates to handle concurrency correctly. 
+I implemented the project with Spring Boot, JPA, and testing, and used AI to speed up
+development, generate boilerplate, and help debug issues while I kept the 
+architecture and logic aligned with the requirements.
+
+
+
+“The project is a Spring Boot URL shortener API. The flow starts with a POST request where the controller validates the input and the service layer decides whether to use a custom alias or generate a short code. The mapping is stored in the database, and redirects use a cache for speed. I also implemented concurrency-safe alias handling using a database unique constraint, atomic access count updates, and Base62 encoding for the generated short codes. I used AI to accelerate development, but I reviewed and adapted the code to make sure the architecture and logic were correct.”
+
+Features
+  ├─ Custom aliases
+  ├─ Auto-generated short codes
+  ├─ Redirect with 307 status
+  ├─ Expiration handling
+  ├─ Access count tracking
+  └─ Caching for faster lookups
+
+  

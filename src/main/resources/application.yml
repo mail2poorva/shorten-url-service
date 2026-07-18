@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: url-shortener
+
+  # Virtual threads keep the redirect hot-path cheap under high concurrency (Boot 3.2+, Java 21).
+  threads:
+    virtual:
+      enabled: true
+
+  datasource:
+    url: jdbc:h2:mem:urlshortener;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  cache:
+    type: caffeine
+    cache-names: urlCache
+    caffeine:
+      spec: maximumSize=10000,expireAfterWrite=10m
+
+server:
+  port: 8080
+
+# Application-specific settings. base-url is used to build the returned short URL.
+app:
+  base-url: http://localhost:8080
+  # Starting value for the id sequence; keeps generated short codes a few chars long.
+  code:
+    sequence-start: 1000000
