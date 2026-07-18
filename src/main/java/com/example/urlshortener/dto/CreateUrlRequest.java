@@ -2,6 +2,7 @@ package com.example.urlshortener.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
@@ -20,6 +21,10 @@ public class CreateUrlRequest {
 
     // Optional absolute expiry instant (ISO-8601, e.g. 2030-01-01T00:00:00Z).
     private Instant expiresAt;
+
+    // Optional TTL in seconds. If provided, the link expires automatically after this duration.
+    @Positive(message = "ttlSeconds must be positive")
+    private Long ttlSeconds;
 
     public String getLongUrl() {
         return longUrl;
@@ -43,5 +48,13 @@ public class CreateUrlRequest {
 
     public void setExpiresAt(Instant expiresAt) {
         this.expiresAt = expiresAt;
+    }
+
+    public Long getTtlSeconds() {
+        return ttlSeconds;
+    }
+
+    public void setTtlSeconds(Long ttlSeconds) {
+        this.ttlSeconds = ttlSeconds;
     }
 }

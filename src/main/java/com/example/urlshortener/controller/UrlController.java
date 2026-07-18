@@ -34,7 +34,8 @@ public class UrlController {
         UrlMapping mapping = urlService.create(
                 request.getLongUrl(),
                 request.getCustomAlias(),
-                request.getExpiresAt()
+                request.getExpiresAt(),
+                request.getTtlSeconds()
         );
         return UrlResponse.from(mapping, baseUrl);
     }

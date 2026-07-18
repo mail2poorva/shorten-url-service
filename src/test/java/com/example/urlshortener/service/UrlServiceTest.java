@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.CacheManager;
 
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -76,6 +78,17 @@ class UrlServiceTest {
         urlService.recordAccess("counted");
 
         assertThat(urlService.getMetadata("counted").getAccessCount()).isEqualTo(2L);
+    }
+
+    @Test
+    void createWithTtlComputesExpiryTimestamp() {
+        Instant before = Instant.now();
+        UrlMapping mapping = urlService.create("https://example.com/ttl", "ttl-alias", null, 2L);
+        Instant after = Instant.now();
+
+        assertThat(mapping.getExpiresAt()).isNotNull();
+        assertThat(mapping.getExpiresAt()).isAfter(before);
+        assertThat(mapping.getExpiresAt()).isBefore(after.plusSeconds(5));
     }
 
     @Test

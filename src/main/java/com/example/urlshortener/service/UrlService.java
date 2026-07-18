@@ -28,9 +28,16 @@ public class UrlService {
 
     @Transactional
     public UrlMapping create(String longUrl, @Nullable String customAlias, @Nullable Instant expiresAt) {
+        return create(longUrl, customAlias, expiresAt, null);
+    }
+
+    @Transactional
+    public UrlMapping create(String longUrl, @Nullable String customAlias, @Nullable Instant expiresAt,
+                             @Nullable Long ttlSeconds) {
+        Instant effectiveExpiresAt = resolveExpiry(expiresAt, ttlSeconds);
         return (customAlias != null && !customAlias.isBlank())
-                ? createWithAlias(longUrl, customAlias, expiresAt)
-                : createGenerated(longUrl, expiresAt);
+                ? createWithAlias(longUrl, customAlias, effectiveExpiresAt)
+                : createGenerated(longUrl, effectiveExpiresAt);
     }
 
     private UrlMapping createWithAlias(String longUrl, String alias, @Nullable Instant expiresAt) {
@@ -50,6 +57,16 @@ public class UrlService {
         mapping = repository.saveAndFlush(mapping);
         mapping.setShortCode(base62Encoder.encode(mapping.getId()));
         return repository.saveAndFlush(mapping);
+    }
+
+    private Instant resolveExpiry(@Nullable Instant expiresAt, @Nullable Long ttlSeconds) {
+        if (expiresAt != null) {
+            return expiresAt;
+        }
+        if (ttlSeconds != null && ttlSeconds > 0) {
+            return Instant.now().plusSeconds(ttlSeconds);
+        }
+        return null;
     }
 
     @Cacheable(cacheNames = URL_CACHE, key = "#shortCode")
