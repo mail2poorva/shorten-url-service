@@ -1,0 +1,27 @@
+# DigitalOcean App Platform spec.
+# Deploy with:  doctl apps create --spec .do/app.yaml
+# Update with:  doctl apps update <APP_ID> --spec .do/app.yaml
+name: shorten-url-service
+region: nyc
+services:
+  - name: web
+    # Build from the Dockerfile in the repo root.
+    dockerfile_path: Dockerfile
+    source_dir: /
+    github:
+      repo: mail2poorva/shorten-url-service
+      branch: main
+      deploy_on_push: true
+    http_port: 8080
+    instance_count: 1
+    instance_size_slug: basic-xxs
+    health_check:
+      http_path: /actuator/health
+      initial_delay_seconds: 20
+      period_seconds: 10
+    envs:
+      # ${APP_URL} is provided by App Platform and resolves to the live app URL,
+      # so generated short URLs point at the real domain.
+      - key: APP_BASE_URL
+        scope: RUN_TIME
+        value: ${APP_URL}

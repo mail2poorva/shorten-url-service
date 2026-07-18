@@ -206,8 +206,8 @@ Request body:
 ./mvnw clean package
 java -jar target/url-shortener-0.1.0.jar
 ```
-App starts on `http://localhost:8080`. H2 console (dev only): `http://localhost:8080/h2-console`
-(JDBC URL `jdbc:h2:mem:urlshortener`, user `sa`, empty password).
+App starts on `http://localhost:8080`. Health check: `http://localhost:8080/actuator/health`.
+(The H2 web console is intentionally disabled so it is never exposed on a public deployment.)
 
 ### Try it with curl
 ```bash
@@ -265,7 +265,72 @@ Surefire test reports as a build artifact.
 
 ---
 
-## 7. Project layout
+## 7. Deployment (DigitalOcean)
+
+The service is container-ready (`Dockerfile`) and env-driven:
+
+| Env var | Purpose | Example |
+|---|---|---|
+| `PORT` | Port the app listens on (injected by the platform) | `8080` |
+| `APP_BASE_URL` | Prefix used to build returned short URLs | `https://your-app.ondigitalocean.app` |
+
+Health check endpoint for probes/load balancers: `GET /actuator/health`.
+
+### Option 1 — App Platform (recommended, deploys from GitHub)
+
+App Platform builds the `Dockerfile`, gives you HTTPS + a domain, and redeploys on every push to
+`main`. A ready-to-use spec lives at [`.do/app.yaml`](.do/app.yaml).
+
+**Via the dashboard:**
+1. Go to <https://cloud.digitalocean.com/apps> → **Create App** → **GitHub** and pick
+   `mail2poorva/shorten-url-service` (branch `main`). Authorize DigitalOcean to access the repo.
+2. It auto-detects the `Dockerfile`. Set **HTTP port** to `8080` and **health check path** to
+   `/actuator/health`.
+3. Add env var `APP_BASE_URL` = `${APP_URL}` (App Platform resolves this to the live URL).
+4. Pick the **Basic** plan, create, and wait for the build. Your service is live at the shown URL.
+
+**Via `doctl` (CLI) using the committed spec:**
+```bash
+# install + authenticate the DigitalOcean CLI once
+doctl auth init
+
+# create the app from the spec
+doctl apps create --spec .do/app.yaml
+
+# later, to push spec changes:
+doctl apps list                       # find the app id
+doctl apps update <APP_ID> --spec .do/app.yaml
+```
+
+### Option 2 — Droplet with Docker
+
+```bash
+# on your machine: build and push to a registry (Docker Hub / DO Container Registry)
+docker build -t <registry>/shorten-url-service:latest .
+docker push <registry>/shorten-url-service:latest
+
+# on the Droplet (Ubuntu with Docker installed):
+docker run -d --name url-shortener -p 80:8080 \
+  -e APP_BASE_URL="http://<droplet-ip>" \
+  <registry>/shorten-url-service:latest
+```
+
+### Option 3 — Droplet with the jar (no Docker)
+```bash
+# on the Droplet: install JDK 21, copy the built jar, then:
+APP_BASE_URL="http://<droplet-ip>" java -jar url-shortener-0.1.0.jar
+# (wrap in a systemd unit for auto-restart in real use)
+```
+
+> **Important — persistence caveat.** The app uses an **in-memory H2** database, so **data is lost
+> on every restart/redeploy** and is **not shared across multiple instances**. That's fine for a
+> demo or single-instance deploy. For durable, horizontally-scalable production, switch to
+> **DigitalOcean Managed PostgreSQL** (add the `postgresql` driver + datasource env vars) and
+> optionally **Managed Redis** for a shared cache — both are isolated changes thanks to the layering.
+
+---
+
+## 8. Project layout
 
 ```
 src/main/java/com/example/urlshortener
@@ -285,7 +350,7 @@ src/main/java/com/example/urlshortener
 
 ---
 
-## 8. Notes on "production-ready" and next steps
+## 9. Notes on "production-ready" and next steps
 
 Implemented: concurrency-safe creation, collision-free generation, alias conflict handling,
 caching, atomic metrics, validation, RFC 7807 errors, expiry, tests, CI.

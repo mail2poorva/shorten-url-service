@@ -28,11 +28,31 @@ spring:
       spec: maximumSize=10000,expireAfterWrite=10m
 
 server:
-  port: 8080
+  # PORT is injected by most PaaS platforms (incl. DigitalOcean App Platform); default 8080 locally.
+  port: ${PORT:8080}
+
+# Expose only the health endpoint for platform health checks / probes.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
 
 # Application-specific settings. base-url is used to build the returned short URL.
 app:
-  base-url: http://localhost:8080
+  # Override with APP_BASE_URL in production so returned short URLs use the real domain.
+  base-url: ${APP_BASE_URL:http://localhost:8080}
   # Starting value for the id sequence; keeps generated short codes a few chars long.
   code:
     sequence-start: 1000000
+
+logging:
+  level:
+    com.example.urlshortener: INFO
+    # Unique-constraint violations on custom aliases are an expected, handled control-flow
+    # path (they become 409 responses), so don't log them as SQL errors.
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: "OFF"
