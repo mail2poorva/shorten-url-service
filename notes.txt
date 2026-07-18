@@ -72,4 +72,39 @@ Features
   ├─ Access count tracking
   └─ Caching for faster lookups
 
-  
+  I used AI to help with:
+  ├─ Boilerplate code
+  ├─ Debugging
+  ├─ Test generation
+  └─ Refactoring ideas
+
+test command ./mvnw test
+
+
+
+Create URL
+  → validate request
+  → service decides alias or generated code
+  → save mapping
+  → return short URL
+
+Redirect URL
+  → check cache
+  → fetch from DB if needed
+  → check expiration
+  → redirect to original URL
+
+
+  public UrlMapping create(String longUrl, String customAlias, Instant expiresAt, Long ttlSeconds) {
+    Instant effectiveExpiresAt = resolveExpiry(expiresAt, ttlSeconds);
+    return (customAlias != null && !customAlias.isBlank())
+            ? createWithAlias(longUrl, customAlias, effectiveExpiresAt)
+            : createGenerated(longUrl, effectiveExpiresAt);
+}
+
+@Cacheable(cacheNames = URL_CACHE, key = "#shortCode")
+public CachedTarget resolve(String shortCode) {
+    return new CachedTarget(mapping.getLongUrl(), mapping.getExpiresAt());
+}
+
+
